@@ -1,0 +1,39 @@
+---
+title: "Miniprojekt CLV"
+format: html
+---
+```{r}
+#| include: false
+library(tidyverse)
+library(CLVTools)
+```
+
+```{r}
+data(cdnow)
+glimpse(cdnow, n = 30)
+print(cdnow, n = 50)
+cdnow <- as.tibble(cdnow)
+cdnow <- cdnow |> 
+    mutate(Date = ymd(Date))
+
+
+?clvdata
+clv_cdnow <- clvdata(cdnow, name.id = "Id", 
+    name.date = "Date", 
+    name.price = "Price", 
+    time.unit = "weeks",
+    estimation.split = 39, 
+    date.format = "ymd")
+summary(clv_cdnow)
+
+estimation <- bgnbd(clv_cdnow)
+
+summary(estimation)
+
+pocet_nakupov <- coef(estimation)["r"]/coef(estimation)["alpha"]
+sanca <- coef(estimation)["a"]/(coef(estimation)["a"]+coef(estimation)["b"])
+summary(pocet_nakupov)
+summary(sanca)
+
+
+```
