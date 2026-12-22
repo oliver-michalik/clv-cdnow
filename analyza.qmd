@@ -35,5 +35,22 @@ sanca <- coef(estimation)["a"]/(coef(estimation)["a"]+coef(estimation)["b"])
 summary(pocet_nakupov)
 summary(sanca)
 
+plot(estimation)
+
+predikcia <- predict(estimation)
+predikcia
+
+sucty <- predikcia |> 
+    summarise(aktual_hodnota = sum(actual.x),
+    CET_hondota = sum(CET)) |> 
+        mutate(pomer = aktual_hodnota/CET_hondota)
+
+print(sucty)
+
+
+
+
+
+
 
 ```
