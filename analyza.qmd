@@ -47,10 +47,26 @@ sucty <- predikcia |>
 
 print(sucty)
 
+tyzdne <- plot(estimation, plot = FALSE)
 
+tyzdne |> 
+    filter(period.until >= "1997-10-05", period.until < 1998-07-05) |>
+    group_by(variable) |>
+    summarise(spolu = sum(value, na.rm = TRUE))
 
+holdout <- tyzdne |> 
+    filter(period.until >= "1997-10-05", period.until < "1998-07-05")
 
+holdout |> ggplot(aes(x = period.until, y = value, color = variable))+
+    geom_line()
 
+holdout |> 
+    mutate(vianoce = period.until >= "1997-11-24" & period.until <= "1997-12-28") |> 
+    group_by(vianoce, variable) |> 
+    summarise(spolu = sum(value))
+
+holdout |> 
+    mutate(vianoce = period.until >= 1997-11-24 & period.until <= 1997-12-28)
 
 
 ```
