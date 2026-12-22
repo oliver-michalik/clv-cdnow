@@ -50,7 +50,7 @@ print(sucty)
 tyzdne <- plot(estimation, plot = FALSE)
 
 tyzdne |> 
-    filter(period.until >= "1997-10-05", period.until < 1998-07-05) |>
+    filter(period.until >= "1997-10-05", period.until < "1998-07-05") |>
     group_by(variable) |>
     summarise(spolu = sum(value, na.rm = TRUE))
 
@@ -65,8 +65,83 @@ holdout |>
     group_by(vianoce, variable) |> 
     summarise(spolu = sum(value))
 
-holdout |> 
-    mutate(vianoce = period.until >= 1997-11-24 & period.until <= 1997-12-28)
+glimpse(cdnow)
+
+cdnow |> 
+    group_by(Id) |> 
+    summarise(pocet_nakupov = n(), priemer = mean(Price)) |> 
+    filter(pocet_nakupov > 1) |> 
+    summarise(korelacia = cor(pocet_nakupov, priemer))
+
+
+utrata <- gg(clv_cdnow)
+summary(utrata)
+
+clv <- predict(estimation, predict.spending = utrata)
+glimpse(clv)
+
+clv |> 
+    summarise(actual_spend = sum(actual.period.spending),
+    predicted = sum(predicted.period.spending)) |> 
+    mutate(error = (predicted - actual_spend)/actual_spend)
+
+rfm <- cdnow |> 
+    filter(Date <= "1997-10-01") |> 
+    group_by(Id) |> 
+    summarise(recency = as.numeric(as.Date("1997-10-01") - max(Date)),
+    frequency = n(),
+    monetary = mean(Price))
+
+View(rfm)
+summary(rfm)
+
+rfm_scaled <- rfm |> 
+    select(-Id) |> 
+    mutate(frequency = log1p(frequency),
+    monetary = log1p(monetary)) |> 
+    scale()
+
+head(rfm_scaled)
+
+summary(rfm_scaled)
+
+set.seed(123) 
+chyba <- map_dbl(1:8, \(k) kmeans((rfm_scaled), centers = k,
+nstart = 25)$tot.withinss)
+plot(1:8, chyba, type = "b")
+
+set.seed(123)
+km <- kmeans(rfm_scaled, centers = 3, nstart = 25)
+rfm |> 
+    mutate(skupina = km$cluster) |> 
+    group_by(skupina) |> 
+    summarize(pocet = n(), recency = mean(recency),
+    frequency = mean(frequency),
+    monetary = mean(monetary))
+
+rfm_skupiny <- rfm |> 
+    mutate(skupina = km$cluster) 
+
+rfm_skupiny
+clv
+
+spolu <- rfm_skupiny |> 
+    left_join(clv, by = "Id")
+View(spolu)
+
+spolu |> 
+    group_by(skupina) |> 
+    summarise(
+        pocet = n(),
+        skutocnost = mean(actual.period.spending),
+        predpoved = mean(predicted.period.spending)
+    )
+range(cdnow$Date)
+
+spolu |> 
+    filter(frequency == 1) |> 
+    group_by(skupina) |> 
+    summarise(min = min(predicted.mean.spending), max = max(predicted.mean.spending))
 
 
 ```
